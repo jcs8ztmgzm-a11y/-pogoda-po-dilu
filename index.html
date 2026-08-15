@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#020617" />
+<title>Сімейна погода</title>
+<style>
+:root{
+  --bg:#020617;--panel:#0f172a;--panel2:#111827;--line:#243041;
+  --text:#f8fafc;--muted:#94a3b8;--accent:#818cf8;--sky:#38bdf8;
+  --ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--pink:#f472b6
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+background:radial-gradient(circle at top,#172554 0,#020617 42%);color:var(--text);min-height:100vh}
+.wrap{max-width:560px;margin:auto;padding:18px 14px 44px}
+.brand{margin:4px 2px 16px}
+.brand h1{font-size:22px;margin:0;letter-spacing:-.02em}
+.brand small{color:var(--muted)}
+.search{display:flex;gap:8px;position:relative}
+input{width:100%;background:#0b1220;color:white;border:1px solid #273449;border-radius:16px;padding:14px 15px;font-size:15px;outline:none}
+input:focus{border-color:#6366f1}
+button{border:0;cursor:pointer}
+.btn{background:#4f46e5;color:white;border-radius:16px;padding:0 16px;font-weight:700}
+.gps{width:48px;background:#0f172a;color:white;border:1px solid #273449;border-radius:16px;font-size:18px}
+.suggestions{position:absolute;top:54px;left:0;right:56px;background:#0f172a;border:1px solid #273449;border-radius:16px;overflow:hidden;z-index:20;box-shadow:0 20px 60px #0008}
+.suggestions button{display:flex;justify-content:space-between;width:100%;padding:12px 14px;background:transparent;color:white;border-bottom:1px solid #1f2937;text-align:left}
+.suggestions button:hover{background:#182235}
+.favs{display:flex;gap:7px;overflow:auto;padding:12px 0 2px;scrollbar-width:none}
+.pill{white-space:nowrap;background:#0f172a;border:1px solid #273449;color:#cbd5e1;border-radius:999px;padding:7px 11px}
+.card{margin-top:16px;border:1px solid #273449;border-radius:28px;padding:20px;background:linear-gradient(145deg,#0f172a,#111827);box-shadow:0 28px 80px #0007}
+.card.sun{background:linear-gradient(145deg,#111827,#3d2a08,#111827);border-color:#5b4215}
+.card.rain{background:linear-gradient(145deg,#0f172a,#082f49,#111827)}
+.card.storm{background:linear-gradient(145deg,#0f172a,#3b0764,#111827)}
+.card.night{background:linear-gradient(145deg,#020617,#1e1b4b,#111827)}
+.top{display:flex;justify-content:space-between;gap:16px}
+.city{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.desc{color:#cbd5e1;margin-top:5px;font-size:14px}
+.temp{text-align:right;font-size:50px;font-weight:900;line-height:1}
+.feels{font-size:12px;color:var(--muted);margin-top:6px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:18px 0;padding:12px;background:#02061766;border:1px solid #334155;border-radius:18px}
+.meta div{text-align:center;font-size:12px}
+.meta b{display:block;margin-top:4px;font-size:13px}
+.meta span{color:var(--muted)}
+.hourTitle,.familyTitle{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.11em;font-weight:800}
+.hours{display:flex;gap:8px;overflow:auto;margin-top:10px;padding-bottom:4px;scrollbar-width:none}
+.hour{min-width:70px;background:#02061788;border:1px solid #273449;border-radius:17px;padding:10px;text-align:center}
+.hour .e{font-size:22px;margin:6px 0}
+.hour .rp{font-size:10px;color:var(--sky);margin-top:5px}
+.family{margin-top:18px}
+.personGrid{display:grid;gap:10px;margin-top:10px}
+.person{background:#02061788;border:1px solid #334155;border-radius:20px;padding:14px}
+.personHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.personName{font-weight:800;font-size:16px}
+.personRole{font-size:11px;color:var(--muted)}
+.personIcon{font-size:26px}
+.person ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.person li{font-size:13px;color:#e2e8f0;display:flex;gap:8px;align-items:flex-start}
+.person li:before{content:"•";color:var(--accent);font-weight:900}
+.pet{border-color:#475569;background:linear-gradient(145deg,#0f172aaa,#172033aa)}
+.alert{margin-top:12px;padding:14px;border-radius:18px;background:#78350f22;border:1px solid #92400e}
+.alert h3{font-size:14px;margin:0 0 8px;color:#fbbf24}
+.alert ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.alert li{font-size:13px;color:#fde68a}
+.status{text-align:center;color:var(--muted);padding:36px 10px}
+.error{margin-top:16px;padding:14px;border:1px solid #9f1239;background:#4c051933;color:#fecdd3;border-radius:16px}
+.note{color:#64748b;font-size:11px;text-align:center;margin-top:16px;line-height:1.45}
+@media(max-width:390px){.meta{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start}.temp{font-size:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>🏡 Погода для нашої сім’ї</h1>
+    <small>Персональні поради на день для Світлани, Соні, Насті, Карамельки та Фоксі</small>
+  </div>
+
+  <div class="search">
+    <input id="q" placeholder="Введіть місто, напр. Вінниця" autocomplete="off">
+    <button class="btn" id="searchBtn">Пошук</button>
+    <button class="gps" id="gpsBtn" title="Моя геолокація">📍</button>
+    <div class="suggestions" id="suggestions" hidden></div>
+  </div>
+  <div class="favs" id="favs"></div>
+  <div id="app"><div class="status">🛰️ Завантаження погоди…</div></div>
+  <div class="note">Дані: Open‑Meteo. Геолокація працює, якщо браузер дозволив доступ до місцезнаходження.</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const app = $("#app"), q = $("#q"), sug = $("#suggestions"), favsEl=$("#favs");
+let current = null, searchTimer=null;
+
+const WMO = {
+  0:["Ясно","☀️"],1:["Переважно ясно","🌤️"],2:["Мінлива хмарність","⛅"],3:["Хмарно","☁️"],
+  45:["Туман","🌫️"],48:["Паморозевий туман","🌫️"],51:["Легка мряка","🌦️"],53:["Мряка","🌦️"],55:["Сильна мряка","🌧️"],
+  56:["Крижана мряка","🌧️"],57:["Сильна крижана мряка","🌧️"],61:["Невеликий дощ","🌧️"],63:["Дощ","🌧️"],65:["Сильний дощ","🌧️"],
+  66:["Крижаний дощ","🌧️"],67:["Сильний крижаний дощ","🌧️"],71:["Невеликий сніг","🌨️"],73:["Сніг","🌨️"],75:["Сильний сніг","❄️"],
+  77:["Снігові зерна","❄️"],80:["Невеликі зливи","🌦️"],81:["Зливи","🌧️"],82:["Сильні зливи","⛈️"],85:["Снігові заряди","🌨️"],
+  86:["Сильні снігові заряди","❄️"],95:["Гроза","⛈️"],96:["Гроза з градом","⛈️"],99:["Сильна гроза з градом","⛈️"]
+};
+function wx(code, isDay=1){
+  let x=WMO[code]||["Мінлива погода","🌤️"];
+  if(!isDay && code<=2) return [code===0?"Ясна ніч":x[0],"🌙"];
+  return x;
+}
+function theme(code,isDay){
+  if(!isDay) return "night";
+  if([95,96,99].includes(code)) return "storm";
+  if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return "rain";
+  if([0,1].includes(code)) return "sun";
+  return "";
+}
+function familyAdvice(w){
+  const hot=w.temp>=28, cold=w.feels<=5, rain=w.rain>=40, heavyRain=w.rain>=70, windy=w.wind>=10, storm=[95,96,99].includes(w.code), uv=w.uv>=3;
+
+  const svitlana=[
+    hot ? "🚗 Перед поїздкою провітрити авто; не залишати воду чи речі, чутливі до спеки, на сонці." :
+    cold ? "🚗 Закласти кілька хвилин на прогрів/очищення скла та перевірити, чи немає слизьких ділянок." :
+    "🚗 Перед виїздом перевірити оглядовість і тиск у шинах.",
+    rain ? "🌧️ За дощу збільшити дистанцію, плавніше гальмувати та бути уважною біля калюж." : "☀️ Умови для поїздок загалом комфортні.",
+    hot ? "🏋️ Для залу взяти більше води; після тренування не виходити різко на спеку без відновлення." :
+    "🏋️ Для тренування в залі — вода та легкий верхній шар на дорогу туди/назад."
+  ];
+
+  const sonia=[
+    hot ? "🥋 На ММА — добре пити воду до і після тренування, не перегріватися дорогою." :
+    cold ? "🥋 Після ММА не виходити одразу розігрітою на холод — вдягнути сухий теплий верхній шар." :
+    "🥋 На ММА взяти воду; після тренування змінити вологу футболку, якщо треба.",
+    rain ? "🌧️ На дорогу до тренування — дощовик або парасолька та неслизьке взуття." : "🚶 Дорога до тренування без особливих погодних обмежень.",
+    hot ? "🐱 Карамельці краще мати доступ до прохолодного місця та свіжої води." : "🐱 Карамельці — свіжа вода й комфортне місце без протягів."
+  ];
+
+  const nastia=[
+    hot ? "🥋 На ММА — вода з собою, без зайвого утеплення дорогою." :
+    cold ? "🥋 Після тренування вдягнути теплий верхній шар, особливо якщо волосся або одяг вологі." :
+    "🥋 На ММА — вода та зручний одяг по погоді на дорогу.",
+    rain ? "🌧️ Якщо слизько, не бігти по мокрій плитці чи сходах дорогою на тренування." : "🚶 Можна йти звичайним маршрутом, але стежити за температурою ввечері.",
+    heavyRain || storm ? "🐶 Прогулянку Фоксі краще скоротити та перечекати найсильніші опади/грози." :
+    hot ? "🐶 Фоксі вигулювати краще в прохолодніші години, уникати гарячого асфальту." :
+    "🐶 Для Фоксі підійде звичайна прогулянка; після мокрої погоди витерти лапи."
+  ];
+
+  const caramel=[
+    hot ? "Тримати миску зі свіжою водою та прохолодне затінене місце." :
+    cold ? "Уникати протягів біля місця відпочинку." :
+    "Комфортна кімнатна температура та свіжа вода.",
+    storm ? "Під час грози дати тихе безпечне місце, куди Карамелька може сховатися." : "Без особливих погодних обмежень у приміщенні."
+  ];
+
+  const foxy=[
+    heavyRain || storm ? "Коротка прогулянка в паузу між опадами; під час грози краще залишатися вдома." :
+    hot ? "Прогулянки зранку/увечері, вода з собою, перевіряти температуру асфальту." :
+    cold ? "Не затягувати прогулянку, якщо Фоксі мерзне; після снігу/солі промити лапи." :
+    rain ? "Після прогулянки витерти лапи й шерсть." :
+    "Звичайний режим прогулянок.",
+    windy ? "За сильного вітру уникати старих дерев і місць із гілками, що можуть падати." : "Маршрут можна обирати звичний."
+  ];
+
+  const alerts=[];
+  if(storm) alerts.push("Гроза: краще не планувати довгі прогулянки та перечекати грозову активність у приміщенні.");
+  if(windy) alerts.push(`Вітер близько ${Math.round(w.wind)} м/с: обережно біля дерев, рекламних щитів і нестійких конструкцій.`);
+  if(uv) alerts.push(`УФ-індекс ${Math.round(w.uv)}: для перебування надворі використати SPF та головний убір.`);
+  if(hot) alerts.push("Спека: усім мати воду; для Фоксі уникати гарячого асфальту, для Карамельки — прохолодне місце.");
+  if(cold) alerts.push("Холод: після тренувань не виходити надвір у вологому одязі.");
+
+  return {svitlana,sonia,nastia,caramel,foxy,alerts};
+}
+
+function render(data,name){
+  const c=data.current, H=data.hourly, idx=Math.max(0,H.time.findIndex(t=>t===c.time));
+  const desc=wx(c.weather_code,c.is_day);
+  const rain=H.precipitation_probability[idx]||0, uv=H.uv_index[idx]||0;
+  const wind=c.wind_speed_10m/3.6;
+  const fam=familyAdvice({temp:c.temperature_2m,feels:c.apparent_temperature,wind,rain,uv,code:c.weather_code});
+  const hours=[];
+  for(let i=idx;i<Math.min(idx+8,H.time.length);i++){
+    const d=new Date(H.time[i]); const info=wx(H.weather_code[i], d.getHours()>6&&d.getHours()<21);
+    hours.push(`<div class="hour"><div>${i===idx?"Зараз":d.toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"})}</div><div class="e">${info[1]}</div><b>${Math.round(H.temperature_2m[i])}°</b><div class="rp">${H.precipitation_probability[i]?`💧${H.precipitation_probability[i]}%`:"—"}</div></div>`);
+  }
+  current={name,lat:data.latitude,lon:data.longitude};
+  document.title=`${name} — Сімейна погода`;
+
+  const card=(icon,n,role,list,extra="")=>`<div class="person ${extra}">
+    <div class="personHead"><div><div class="personName">${n}</div><div class="personRole">${role}</div></div><div class="personIcon">${icon}</div></div>
+    <ul>${list.map(x=>`<li>${x}</li>`).join("")}</ul>
+  </div>`;
+
+  app.innerHTML=`<div class="card ${theme(c.weather_code,c.is_day)}">
+    <div class="top">
+      <div><div class="city">${name}</div><div class="desc">${desc[1]} ${desc[0]} · ${c.is_day?"День":"Ніч"}</div></div>
+      <div><div class="temp">${Math.round(c.temperature_2m)}°</div><div class="feels">Відчувається як <b>${Math.round(c.apparent_temperature)}°C</b></div></div>
+    </div>
+    <div class="meta">
+      <div><span>Вітер</span><b>${Math.round(wind)} м/с</b></div>
+      <div><span>Опади</span><b>${Math.round(rain)}%</b></div>
+      <div><span>УФ</span><b>${Math.round(uv)}</b></div>
+      <div><span>Вологість</span><b>${c.relative_humidity_2m}%</b></div>
+    </div>
+    <div class="hourTitle">Прогноз на найближчі години</div>
+    <div class="hours">${hours.join("")}</div>
+
+    <div class="family">
+      <div class="familyTitle">Персонально для сім’ї</div>
+      <div class="personGrid">
+        ${card("🚗","Світлана","авто • спортзал",fam.svitlana)}
+        ${card("🥋","Соня, 15","ММА • любить Карамельку",fam.sonia)}
+        ${card("🥋","Настя, 12","ММА • любить Фоксі",fam.nastia)}
+        ${card("🐱","Карамелька","домашня кішка",fam.caramel,"pet")}
+        ${card("🐶","Фоксі","сімейний собака",fam.foxy,"pet")}
+      </div>
+      ${fam.alerts.length?`<div class="alert"><h3>⚠️ Що важливо сьогодні</h3><ul>${fam.alerts.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}
+    </div>
+  </div>`;
+}
+
+async function getWeather(lat,lon,name){
+  app.innerHTML='<div class="status">🛰️ Оновлюю прогноз…</div>';
+  try{
+    const p=new URLSearchParams({
+      latitude:lat,longitude:lon,
+      current:"temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m",
+      hourly:"temperature_2m,apparent_temperature,precipitation_probability,weather_code,uv_index",
+      forecast_days:"2",timezone:"auto"
+    });
+    const r=await fetch("https://api.open-meteo.com/v1/forecast?"+p);
+    if(!r.ok) throw new Error("Не вдалося отримати прогноз");
+    render(await r.json(),name);
+  }catch(e){app.innerHTML=`<div class="error">⚠️ ${e.message}. Перевірте інтернет-з'єднання.</div>`}
+}
+async function searchCities(text,show=true){
+  if(text.trim().length<2){sug.hidden=true;return []}
+  try{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(text)}&count=8&language=uk&format=json`);
+    const d=await r.json();
+    const list=(d.results||[]).filter(x=>!x.country_code||x.country_code==="UA").slice(0,5);
+    if(show){
+      sug.innerHTML=list.map((x,i)=>`<button data-i="${i}"><b>${x.name}</b><span>${x.admin1||x.country||""}</span></button>`).join("");
+      sug.hidden=!list.length;
+      [...sug.querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>{let x=list[i]; q.value=x.name;sug.hidden=true;getWeather(x.latitude,x.longitude,x.name)});
+    }
+    return list;
+  }catch{return []}
+}
+q.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchCities(q.value),250)});
+$("#searchBtn").onclick=async()=>{const l=await searchCities(q.value,false); if(l[0]) getWeather(l[0].latitude,l[0].longitude,l[0].name)};
+q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#searchBtn").click()}});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))sug.hidden=true});
+
+function getFavs(){try{return JSON.parse(localStorage.getItem("family_weather_favs"))||["Київ","Львів","Одеса"]}catch{return ["Київ","Львів","Одеса"]}}
+async function openFav(f){
+  if(typeof f==="object"&&f.lat!=null)return getWeather(f.lat,f.lon,f.name);
+  const l=await searchCities(f,false); if(l[0])getWeather(l[0].latitude,l[0].longitude,l[0].name);
+}
+function renderFavs(){favsEl.innerHTML=getFavs().map((f,i)=>`<button class="pill" data-i="${i}">${typeof f==="string"?f:f.name}</button>`).join("");[...favsEl.children].forEach((b,i)=>b.onclick=()=>openFav(getFavs()[i]))}
+renderFavs();
+
+$("#gpsBtn").onclick=()=>{
+  if(!navigator.geolocation){app.innerHTML='<div class="error">Геолокація не підтримується цим браузером.</div>';return}
+  app.innerHTML='<div class="status">📍 Визначаю вашу геолокацію…</div>';
+  navigator.geolocation.getCurrentPosition(p=>{
+    getWeather(p.coords.latitude,p.coords.longitude,"Моя геолокація");
+  },()=>{app.innerHTML='<div class="error">Не вдалося отримати геолокацію. Дозвольте доступ або знайдіть місто вручну.</div>'},
+  {enableHighAccuracy:true,timeout:10000,maximumAge:300000})
+};
+
+getWeather(50.4501,30.5234,"Київ");
+</script>
+</body>
+</html>
