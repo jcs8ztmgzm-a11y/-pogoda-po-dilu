@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#020617" />
+<title>Погода по Ділу</title>
+<style>
+:root{
+  --bg:#020617;--panel:#0f172a;--panel2:#111827;--line:#243041;
+  --text:#f8fafc;--muted:#94a3b8;--accent:#818cf8;--sky:#38bdf8;
+  --ok:#34d399;--warn:#fbbf24;--bad:#fb7185
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+background:radial-gradient(circle at top,#172554 0,#020617 42%);color:var(--text);min-height:100vh}
+.wrap{max-width:520px;margin:auto;padding:18px 14px 44px}
+.brand{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 16px}
+.brand h1{font-size:20px;margin:0;letter-spacing:-.02em}
+.brand small{color:var(--muted)}
+.search{display:flex;gap:8px;position:relative}
+input{width:100%;background:#0b1220;color:white;border:1px solid #273449;border-radius:16px;padding:14px 15px;font-size:15px;outline:none}
+input:focus{border-color:#6366f1}
+button{border:0;cursor:pointer}
+.btn{background:#4f46e5;color:white;border-radius:16px;padding:0 16px;font-weight:700}
+.gps{width:48px;background:#0f172a;color:white;border:1px solid #273449;border-radius:16px;font-size:18px}
+.suggestions{position:absolute;top:54px;left:0;right:56px;background:#0f172a;border:1px solid #273449;border-radius:16px;overflow:hidden;z-index:20;box-shadow:0 20px 60px #0008}
+.suggestions button{display:flex;justify-content:space-between;width:100%;padding:12px 14px;background:transparent;color:white;border-bottom:1px solid #1f2937;text-align:left}
+.suggestions button:hover{background:#182235}
+.favs{display:flex;gap:7px;overflow:auto;padding:12px 0 2px;scrollbar-width:none}
+.pill{white-space:nowrap;background:#0f172a;border:1px solid #273449;color:#cbd5e1;border-radius:999px;padding:7px 11px}
+.card{margin-top:16px;border:1px solid #273449;border-radius:28px;padding:20px;background:linear-gradient(145deg,#0f172a,#111827);box-shadow:0 28px 80px #0007}
+.card.sun{background:linear-gradient(145deg,#111827,#3d2a08,#111827);border-color:#5b4215}
+.card.rain{background:linear-gradient(145deg,#0f172a,#082f49,#111827)}
+.card.storm{background:linear-gradient(145deg,#0f172a,#3b0764,#111827)}
+.card.night{background:linear-gradient(145deg,#020617,#1e1b4b,#111827)}
+.top{display:flex;justify-content:space-between;gap:16px}
+.city{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.desc{color:#cbd5e1;margin-top:5px;font-size:14px}
+.temp{text-align:right;font-size:50px;font-weight:900;line-height:1}
+.feels{font-size:12px;color:var(--muted);margin-top:6px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:18px 0;padding:12px;background:#02061766;border:1px solid #334155;border-radius:18px}
+.meta div{text-align:center;font-size:12px}
+.meta b{display:block;margin-top:4px;font-size:13px}
+.meta span{color:var(--muted)}
+.hourTitle,.secTitle{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.11em;font-weight:800}
+.hours{display:flex;gap:8px;overflow:auto;margin-top:10px;padding-bottom:4px;scrollbar-width:none}
+.hour{min-width:70px;background:#02061788;border:1px solid #273449;border-radius:17px;padding:10px;text-align:center}
+.hour .e{font-size:22px;margin:6px 0}
+.hour .rp{font-size:10px;color:var(--sky);margin-top:5px}
+.sections{display:grid;gap:10px;margin-top:18px}
+.section{padding:14px;border-radius:18px;background:#02061777;border:1px solid #273449}
+.section h3{font-size:14px;margin:0 0 9px}
+.section ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.section li{font-size:13px;color:#e2e8f0;display:flex;gap:8px;align-items:flex-start}
+.section li:before{content:"•";color:var(--accent);font-weight:900}
+.warn{background:#78350f22;border-color:#92400e}.warn h3{color:#fbbf24}.warn li{color:#fde68a}
+.status{text-align:center;color:var(--muted);padding:36px 10px}
+.error{margin-top:16px;padding:14px;border:1px solid #9f1239;background:#4c051933;color:#fecdd3;border-radius:16px}
+.note{color:#64748b;font-size:11px;text-align:center;margin-top:16px;line-height:1.45}
+.star{background:#111827aa;border:1px solid #334155;color:#fff;border-radius:12px;padding:7px 9px;font-size:18px}
+.row{display:flex;align-items:center;gap:8px}
+@media(max-width:390px){.meta{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start}.temp{font-size:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div><h1>🌦️ Погода по Ділу</h1><small>Реальна погода + практичні поради</small></div>
+  </div>
+
+  <div class="search">
+    <input id="q" placeholder="Введіть місто, напр. Вінниця" autocomplete="off">
+    <button class="btn" id="searchBtn">Пошук</button>
+    <button class="gps" id="gpsBtn" title="Моя геолокація">📍</button>
+    <div class="suggestions" id="suggestions" hidden></div>
+  </div>
+  <div class="favs" id="favs"></div>
+  <div id="app"><div class="status">🛰️ Завантаження погоди…</div></div>
+  <div class="note">Дані: Open‑Meteo. Геолокація працює, якщо браузер дозволив доступ до місцезнаходження.</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const app = $("#app"), q = $("#q"), sug = $("#suggestions"), favsEl=$("#favs");
+let current = null, searchTimer=null;
+
+const WMO = {
+  0:["Ясно","☀️"],1:["Переважно ясно","🌤️"],2:["Мінлива хмарність","⛅"],3:["Хмарно","☁️"],
+  45:["Туман","🌫️"],48:["Паморозевий туман","🌫️"],51:["Легка мряка","🌦️"],53:["Мряка","🌦️"],55:["Сильна мряка","🌧️"],
+  56:["Крижана мряка","🌧️"],57:["Сильна крижана мряка","🌧️"],61:["Невеликий дощ","🌧️"],63:["Дощ","🌧️"],65:["Сильний дощ","🌧️"],
+  66:["Крижаний дощ","🌧️"],67:["Сильний крижаний дощ","🌧️"],71:["Невеликий сніг","🌨️"],73:["Сніг","🌨️"],75:["Сильний сніг","❄️"],
+  77:["Снігові зерна","❄️"],80:["Невеликі зливи","🌦️"],81:["Зливи","🌧️"],82:["Сильні зливи","⛈️"],85:["Снігові заряди","🌨️"],
+  86:["Сильні снігові заряди","❄️"],95:["Гроза","⛈️"],96:["Гроза з градом","⛈️"],99:["Сильна гроза з градом","⛈️"]
+};
+function wx(code, isDay=1){
+  let x=WMO[code]||["Мінлива погода","🌤️"];
+  if(!isDay && code<=2) return [code===0?"Ясна ніч":x[0],"🌙"];
+  return x;
+}
+function theme(code,isDay){
+  if(!isDay) return "night";
+  if([95,96,99].includes(code)) return "storm";
+  if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return "rain";
+  if([0,1].includes(code)) return "sun";
+  return "";
+}
+function advice(w){
+  const clothing=[],items=[],dangers=[];
+  const f=w.feels, wind=w.wind, rain=w.rain, uv=w.uv;
+  if(f>=25){clothing.push("Легкі дихальні тканини","Шорти або легкі штани","Футболка / майка");items.push("Вода","Сонцезахисні окуляри")}
+  else if(f>=18){clothing.push("Легкі штани / джинси","Футболка або сорочка","Легке худі на вечір");}
+  else if(f>=10){clothing.push("Лонгслів або легкий светр","Штани / джинси","Вітрівка або легка куртка")}
+  else if(f>=0){clothing.push("Теплий светр / худі","Демісезонна куртка","Закрите взуття");items.push("Легкі рукавички за потреби")}
+  else {clothing.push("Зимова куртка","Термошар","Шапка та рукавиці","Утеплене взуття")}
+  if(rain>=30) items.push(rain>=70?"Дощовик або надійна парасолька":"Парасолька");
+  if(rain>=70) clothing.push("Водостійке взуття");
+  if(uv>=3) dangers.push(`УФ-індекс ${Math.round(uv)} — використовуйте SPF 30+`);
+  if(wind>=12) dangers.push(`Сильний вітер ${Math.round(wind)} м/с — тримайтеся подалі від дерев і нестійких конструкцій`);
+  if(f<=0) dangers.push("Можлива слизька поверхня — взуття з хорошим протектором");
+  if(rain>=70) dangers.push(`Висока ймовірність опадів — ${Math.round(rain)}%`);
+  return {clothing,items,dangers};
+}
+function render(data,name){
+  const c=data.current, H=data.hourly, idx=Math.max(0,H.time.findIndex(t=>t===c.time));
+  const desc=wx(c.weather_code,c.is_day), a=advice({
+    feels:c.apparent_temperature,wind:c.wind_speed_10m/3.6,rain:H.precipitation_probability[idx]||0,uv:H.uv_index[idx]||0
+  });
+  const hours=[];
+  for(let i=idx;i<Math.min(idx+8,H.time.length);i++){
+    const d=new Date(H.time[i]); const info=wx(H.weather_code[i], d.getHours()>6&&d.getHours()<21);
+    hours.push(`<div class="hour"><div>${i===idx?"Зараз":d.toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"})}</div><div class="e">${info[1]}</div><b>${Math.round(H.temperature_2m[i])}°</b><div class="rp">${H.precipitation_probability[i]?`💧${H.precipitation_probability[i]}%`:"—"}</div></div>`);
+  }
+  const rain=H.precipitation_probability[idx]||0, uv=H.uv_index[idx]||0;
+  current={name,lat:data.latitude,lon:data.longitude};
+  document.title=`${name} — Погода по Ділу`;
+  app.innerHTML=`<div class="card ${theme(c.weather_code,c.is_day)}">
+    <div class="top">
+      <div><div class="row"><div class="city">${name}</div><button class="star" onclick="toggleFav()">${isFav(name)?"⭐":"☆"}</button></div>
+      <div class="desc">${desc[1]} ${desc[0]} · ${c.is_day?"День":"Ніч"}</div></div>
+      <div><div class="temp">${Math.round(c.temperature_2m)}°</div><div class="feels">Відчувається як <b>${Math.round(c.apparent_temperature)}°C</b></div></div>
+    </div>
+    <div class="meta">
+      <div><span>Вітер</span><b>${Math.round(c.wind_speed_10m/3.6)} м/с</b></div>
+      <div><span>Опади</span><b>${Math.round(rain)}%</b></div>
+      <div><span>УФ</span><b>${Math.round(uv)}</b></div>
+      <div><span>Вологість</span><b>${c.relative_humidity_2m}%</b></div>
+    </div>
+    <div class="hourTitle">Прогноз на найближчі години</div><div class="hours">${hours.join("")}</div>
+    <div class="sections">
+      <div class="section"><h3>🧥 Що одягнути</h3><ul>${a.clothing.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+      ${a.items.length?`<div class="section"><h3>🎒 Взяти з собою</h3><ul>${a.items.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}
+      ${a.dangers.length?`<div class="section warn"><h3>⚠️ Застереження дня</h3><ul>${a.dangers.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}
+    </div>
+  </div>`;
+}
+async function getWeather(lat,lon,name){
+  app.innerHTML='<div class="status">🛰️ Оновлюю прогноз…</div>';
+  try{
+    const p=new URLSearchParams({
+      latitude:lat,longitude:lon,
+      current:"temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m",
+      hourly:"temperature_2m,apparent_temperature,precipitation_probability,weather_code,uv_index",
+      forecast_days:"2",timezone:"auto"
+    });
+    const r=await fetch("https://api.open-meteo.com/v1/forecast?"+p);
+    if(!r.ok) throw new Error("Не вдалося отримати прогноз");
+    render(await r.json(),name);
+  }catch(e){app.innerHTML=`<div class="error">⚠️ ${e.message}. Перевірте інтернет-з'єднання.</div>`}
+}
+async function searchCities(text,show=true){
+  if(text.trim().length<2){sug.hidden=true;return []}
+  try{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(text)}&count=8&language=uk&format=json`);
+    const d=await r.json();
+    const list=(d.results||[]).filter(x=>!x.country_code||x.country_code==="UA").slice(0,5);
+    if(show){
+      sug.innerHTML=list.map((x,i)=>`<button data-i="${i}"><b>${x.name}</b><span>${x.admin1||x.country||""}</span></button>`).join("");
+      sug.hidden=!list.length;
+      [...sug.querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>{let x=list[i]; q.value=x.name;sug.hidden=true;getWeather(x.latitude,x.longitude,x.name)});
+    }
+    return list;
+  }catch{return []}
+}
+q.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchCities(q.value),250)});
+$("#searchBtn").onclick=async()=>{const l=await searchCities(q.value,false); if(l[0]) getWeather(l[0].latitude,l[0].longitude,l[0].name)};
+q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#searchBtn").click()}});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))sug.hidden=true});
+
+function getFavs(){try{return JSON.parse(localStorage.getItem("ppd_favs"))||["Київ","Львів","Одеса"]}catch{return ["Київ","Львів","Одеса"]}}
+function isFav(n){return getFavs().some(x=>(typeof x==="string"?x:x.name).toLowerCase()===n.toLowerCase())}
+function toggleFav(){
+  if(!current)return; let f=getFavs();
+  if(isFav(current.name)) f=f.filter(x=>(typeof x==="string"?x:x.name).toLowerCase()!==current.name.toLowerCase());
+  else f.push(current);
+  localStorage.setItem("ppd_favs",JSON.stringify(f)); renderFavs();
+  document.querySelector(".star").textContent=isFav(current.name)?"⭐":"☆";
+}
+window.toggleFav=toggleFav;
+async function openFav(f){
+  if(typeof f==="object"&&f.lat!=null)return getWeather(f.lat,f.lon,f.name);
+  const l=await searchCities(f,false); if(l[0])getWeather(l[0].latitude,l[0].longitude,l[0].name);
+}
+function renderFavs(){favsEl.innerHTML=getFavs().map((f,i)=>`<button class="pill" data-i="${i}">${typeof f==="string"?f:f.name}</button>`).join("");[...favsEl.children].forEach((b,i)=>b.onclick=()=>openFav(getFavs()[i]))}
+renderFavs();
+
+$("#gpsBtn").onclick=()=>{
+  if(!navigator.geolocation){app.innerHTML='<div class="error">Геолокація не підтримується цим браузером.</div>';return}
+  app.innerHTML='<div class="status">📍 Визначаю вашу геолокацію…</div>';
+  navigator.geolocation.getCurrentPosition(async p=>{
+    let name="Моя геолокація";
+    try{
+      const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent("Київ")}&count=1&language=uk`);
+    }catch{}
+    getWeather(p.coords.latitude,p.coords.longitude,name);
+  },()=>{app.innerHTML='<div class="error">Не вдалося отримати геолокацію. Дозвольте доступ або знайдіть місто вручну.</div>'},
+  {enableHighAccuracy:true,timeout:10000,maximumAge:300000})
+};
+
+(async()=>{
+  // Київ як гарантований старт; GPS можна увімкнути кнопкою.
+  getWeather(50.4501,30.5234,"Київ");
+})();
+</script>
+</body>
+</html>
